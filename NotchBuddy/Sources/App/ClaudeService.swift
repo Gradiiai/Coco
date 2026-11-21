@@ -4,7 +4,10 @@ import Security
 // MARK: - Keychain helpers
 
 enum Keychain {
-    static let service = "fr.louisraille.NotchBuddy"
+    /// Coco keeps its secrets under Gradii's name (what macOS shows in Keychain prompts).
+    static let service = "ai.gradii.coco"
+    /// Where Coucou kept them: moved to `service` the first time each one is read.
+    static let legacyService = "fr.louisraille.NotchBuddy"
 
     static func save(key: String, value: String) {
         guard let data = value.data(using: .utf8) else { return }
@@ -30,6 +33,19 @@ enum Keychain {
     }
 
     static func load(key: String) -> String? {
+        if let value = read(key: key, service: service) { return value }
+        // Saved by an earlier Coco/Coucou under the old name: move it, then forget the old one.
+        guard let old = read(key: key, service: legacyService) else { return nil }
+        save(key: key, value: old)
+        if read(key: key, service: service) == old {
+            SecItemDelete([kSecClass as String: kSecClassGenericPassword,
+                           kSecAttrService as String: legacyService,
+                           kSecAttrAccount as String: key] as CFDictionary)
+        }
+        return old
+    }
+
+    private static func read(key: String, service: String) -> String? {
         let query: [String: Any] = [
             kSecClass as String:       kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -44,12 +60,14 @@ enum Keychain {
     }
 
     static func delete(key: String) {
-        let query: [String: Any] = [
-            kSecClass as String:       kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: key,
-        ]
-        SecItemDelete(query as CFDictionary)
+        for svc in [service, legacyService] {
+            let query: [String: Any] = [
+                kSecClass as String:       kSecClassGenericPassword,
+                kSecAttrService as String: svc,
+                kSecAttrAccount as String: key,
+            ]
+            SecItemDelete(query as CFDictionary)
+        }
     }
 }
 

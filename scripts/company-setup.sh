@@ -50,7 +50,7 @@ d updateCheckConsent -bool false        # Coco never replaces itself with the or
 # preferredUserName stays empty: Coco greets each employee by their macOS first name.
 
 keychain() {  # name value
-  security add-generic-password -U -s "${BUNDLE_ID}" -a "$1" -w "$2" -T "${TARGET}" >/dev/null
+  security add-generic-password -U -s "ai.gradii.coco" -a "$1" -w "$2" -T "${TARGET}" >/dev/null
 }
 
 if [ -n "${SARVAM_KEY:-}" ]; then
