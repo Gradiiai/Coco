@@ -33,6 +33,9 @@ final class GradiiHR: ObservableObject {
     @Published private(set) var loading = false
     @Published private(set) var error: String?
     @Published private(set) var updated: Date?
+    @Published private(set) var requests: [LeaveRequest] = []
+    @Published private(set) var holidays: [Holiday] = []
+    private var listToken: String?   // the leave list's form token (to cancel a request)
 
     static let base = URL(string: "https://hr.gradii.ai")!
     private static let userKey = "gradii-hr-username"     // Keychain
@@ -160,7 +163,41 @@ final class GradiiHR: ObservableObject {
         }
         error = nil
         parse(page)
+        await refreshLists()
         return true
+    }
+
+    /// My leave requests and the holidays: two more pages, read after the balances.
+    func refreshLists() async {
+        if let page = await fetch(Self.listLeavesURL) {
+            requests = Self.parseRequests(page)
+            listToken = Self.firstMatch(#"(?<=var token = ')[0-9a-f]{32}"#, in: page)
+            let headers = Self.table(in: page).headers
+            appendAppLog("nb.log", "[HR] leave list: \(requests.count) requests, \(requests.filter(\.isPending).count) pending, columns \(headers.joined(separator: "|"))")
+        }
+        if let page = await fetch(Self.holidaysURL) {
+            holidays = Self.parseHolidays(page)
+            let next = upcomingHolidays.first
+            appendAppLog("nb.log", "[HR] holiday dates: " + holidays.map { "\($0.raw)=\($0.date == nil ? "unread" : "ok")" }.joined(separator: ", "))
+            appendAppLog("nb.log", "[HR] holidays: \(holidays.count), \(upcomingHolidays.count) to come, next \(next.map { "\($0.name) \($0.raw)" } ?? "none"), columns \(Self.table(in: page).headers.joined(separator: "|"))")
+        }
+    }
+
+    /// Cancels a pending request, as its × button on hr.gradii.ai does. Only from a click.
+    func cancel(_ request: LeaveRequest) async -> (ok: Bool, message: String) {
+        guard let id = request.cancelId else { return (false, String(localized: "leave.apply-failed")) }
+        loading = true
+        defer { loading = false }
+        if listToken == nil { await refreshLists() }
+        guard let token = listToken else { return (false, String(localized: "leave.session-ended")) }
+        let url = URL(string: "index.php?option=com_hrm&cmd=leaves.cancelleave", relativeTo: Self.base)!.absoluteURL
+        guard let reply = await post(url, [("id", id), (token, "1")]) else {
+            return (false, String(localized: "punch.failed"))
+        }
+        let message = Self.text(reply)
+        appendAppLog("nb.log", "[HR] leave request cancelled: \(message.prefix(80))")
+        await refresh()
+        return (true, message.isEmpty ? String(localized: "leave.cancelled") : String(message.prefix(160)))
     }
 
     /// The card and the pill call this when they show: a new read when the last is 10 min old.

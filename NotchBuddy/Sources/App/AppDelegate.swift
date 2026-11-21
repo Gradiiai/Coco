@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ActivityTracker.shared.startIfEnabled()
         PunchClock.shared.startIfAvailable()
         CompanyPolicy.shared.startIfEnabled()
+        if GradiiHR.hasAccount { Task { await GradiiHR.shared.refresh() } }   // the HR pill ready at once
         #endif
     }
 

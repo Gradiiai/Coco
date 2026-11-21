@@ -190,6 +190,12 @@ struct GradiiHRCardView: View {
         if let t = s.punchedIn {
             return String(format: String(localized: "punch.in-at"), PunchClock.time(t)) + (s.place.map { " · \($0)" } ?? "")
         }
+        // Not punched in yet: the next holiday, when it is within two weeks.
+        if let h = hr.upcomingHolidays.first, let d = h.date,
+           d.timeIntervalSinceNow < 14 * 86400 {
+            return "🎉 " + String(format: String(localized: "hr.next-holiday %@"),
+                                 (LeaveCardView.untilText(d) ?? "") + " · " + h.name)
+        }
         return ""
     }
 

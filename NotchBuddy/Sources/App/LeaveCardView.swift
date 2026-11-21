@@ -21,6 +21,10 @@ extension GradiiHR {
 final class LeaveCardModel: ObservableObject {
     static let shared = LeaveCardModel()
     @Published var page: GradiiHR.Page = .balances
+    enum Tab: String, CaseIterable { case balance, requests, holidays }
+    @Published var tab: Tab = .balance
+    /// The request whose Cancel was clicked once (a second click on Confirm cancels it).
+    @Published var confirmingCancel: String?
     @Published var typeId: String = ""
     @Published var day: GradiiHR.DayType = .full
     @Published var secondHalf = false
@@ -76,7 +80,10 @@ struct LeaveCardView: View {
     // MARK: Balances
 
     @ViewBuilder private var balancesPage: some View {
-        header(String(localized: "leave.title") + " 🌴")
+        HStack(spacing: 8) {
+            header(String(localized: "leave.title") + " 🌴")
+            if GradiiHR.hasAccount { tabs }
+        }
         if !GradiiHR.hasAccount {
             line(String(localized: "leave.no-account"))
             Spacer(minLength: 0)
@@ -99,9 +106,14 @@ struct LeaveCardView: View {
                     }
                 }
             } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .topLeading), count: 3),
-                          alignment: .leading, spacing: 8) {
-                    ForEach(hr.balances.prefix(9)) { b in balanceChip(b) }
+                switch m.tab {
+                case .balance:
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .topLeading), count: 3),
+                              alignment: .leading, spacing: 8) {
+                        ForEach(hr.balances.prefix(9)) { b in balanceChip(b) }
+                    }
+                case .requests: requestsList
+                case .holidays: holidaysList
                 }
             }
             Spacer(minLength: 0)
@@ -117,6 +129,211 @@ struct LeaveCardView: View {
                 SecondaryButton(verbatim: String(localized: "leave.refresh")) { Task { await hr.refresh() } }
                 SecondaryButton("OK") { close() }
             }
+        }
+    }
+
+    // MARK: Tabs
+
+    private var tabs: some View {
+        HStack(spacing: 4) {
+            ForEach(LeaveCardModel.Tab.allCases, id: \.self) { t in
+                let on = m.tab == t
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) { m.tab = t; m.confirmingCancel = nil }
+                } label: {
+                    Text(verbatim: tabTitle(t))
+                        .font(.system(size: 10.5, weight: on ? .semibold : .medium))
+                        .foregroundColor(on ? .white : Self.gray)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(on ? Color.white.opacity(0.16) : Color.clear))
+                        .fixedSize()
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(2)
+        .background(Capsule().fill(Color.white.opacity(0.05)))
+    }
+
+    private func tabTitle(_ t: LeaveCardModel.Tab) -> String {
+        switch t {
+        case .balance: return String(localized: "hr.tab.balance")
+        case .requests:
+            let pending = hr.requests.filter(\.isPending).count
+            return String(localized: "hr.tab.requests") + (pending > 0 ? " \(pending)" : "")
+        case .holidays: return String(localized: "hr.tab.holidays")
+        }
+    }
+
+    // MARK: My requests
+
+    @ViewBuilder private var requestsList: some View {
+        if hr.requests.isEmpty {
+            line(String(localized: "hr.requests.none"))
+        } else {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 5) {
+                    ForEach(hr.requests.prefix(12)) { r in requestRow(r) }
+                }
+            }
+            .frame(maxHeight: 112)
+        }
+    }
+
+    private func requestRow(_ r: GradiiHR.LeaveRequest) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: r.type)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(Self.text)
+                    .lineLimit(1)
+                Text(verbatim: Self.range(r))
+                    .font(.system(size: 10))
+                    .foregroundColor(Self.gray)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 6)
+            statusChip(r.status)
+            if r.cancelId != nil {
+                if m.confirmingCancel == r.id {
+                    Button {
+                        Task {
+                            let res = await hr.cancel(r)
+                            m.confirmingCancel = nil
+                            m.page = .result(ok: res.ok, message: res.message)
+                        }
+                    } label: {
+                        Text(verbatim: String(localized: "hr.cancel.confirm"))
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Capsule().fill(Color(hex: "#F4505E")))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(hr.loading)
+                } else {
+                    Button { m.confirmingCancel = r.id } label: {
+                        Text(verbatim: String(localized: "hr.cancel"))
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(Self.text)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Capsule().fill(Color.white.opacity(0.09)))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.05)))
+    }
+
+    /// "Mon 24 Nov" or "Mon 24 → Wed 26 Nov · 3 days", with the half when there is one.
+    static func range(_ r: GradiiHR.LeaveRequest) -> String {
+        let from = GradiiHR.parseDate(r.from), to = GradiiHR.parseDate(r.to)
+        let f = Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated)
+        var s: String
+        if let from, let to, !Calendar.current.isDate(from, inSameDayAs: to) {
+            s = from.formatted(f) + " → " + to.formatted(f)
+        } else {
+            s = from.map { $0.formatted(f) } ?? r.from
+        }
+        if r.from.hasPrefix("2nd Half") || r.duration == "0.5" {
+            s += " · " + String(localized: "leave.day.half")
+        }
+        if let d = Double(r.duration), d > 1 { s += " · " + String(format: String(localized: "hr.days %@"), r.duration) }
+        return s
+    }
+
+    private func statusChip(_ status: String) -> some View {
+        let color: Color
+        let label: String
+        switch status {
+        case let s where s.hasPrefix("APPROVED"): color = Color(hex: "#34D399"); label = String(localized: "hr.status.approved")
+        case let s where s.hasPrefix("PENDING"): color = Color(hex: "#F5A524"); label = String(localized: "hr.status.pending")
+        case let s where s.hasPrefix("REJECT"): color = Color(hex: "#F4505E"); label = String(localized: "hr.status.rejected")
+        case let s where s.hasPrefix("CANCEL"): color = Self.gray; label = String(localized: "hr.status.cancelled")
+        default: color = Self.gray; label = status.capitalized
+        }
+        return Text(verbatim: label)
+            .font(.system(size: 9.5, weight: .semibold))
+            .foregroundColor(color)
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .background(Capsule().fill(color.opacity(0.14)))
+            .fixedSize()
+    }
+
+    // MARK: Holidays
+
+    @ViewBuilder private var holidaysList: some View {
+        let list = hr.upcomingHolidays
+        if list.isEmpty {
+            line(String(localized: "hr.holidays.none"))
+        } else {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 5) {
+                    ForEach(list.prefix(10)) { h in holidayRow(h) }
+                }
+            }
+            .frame(maxHeight: 112)
+        }
+    }
+
+    private func holidayRow(_ h: GradiiHR.Holiday) -> some View {
+        let d = h.date ?? Date()
+        return HStack(spacing: 10) {
+            VStack(spacing: 0) {
+                Text(verbatim: d.formatted(.dateTime.day()))
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(Self.text)
+                Text(verbatim: d.formatted(.dateTime.month(.abbreviated)).uppercased())
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .foregroundColor(Color(hex: "#93C5FD"))
+            }
+            .frame(width: 34, height: 32)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color(hex: "#3B82F6").opacity(0.16)))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: h.name)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(Self.text)
+                    .lineLimit(1)
+                Text(verbatim: [d.formatted(.dateTime.weekday(.wide)), Self.untilText(d), Self.longWeekend(d)]
+                    .compactMap { $0 }.joined(separator: " · "))
+                    .font(.system(size: 10))
+                    .foregroundColor(Self.gray)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            if h.optional {
+                Text(verbatim: String(localized: "hr.optional"))
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundColor(Self.gray)
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Capsule().fill(Color.white.opacity(0.08)))
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.05)))
+    }
+
+    /// "Tomorrow", "In 5 days".
+    static func untilText(_ d: Date) -> String? {
+        let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()),
+                                                   to: Calendar.current.startOfDay(for: d)).day ?? 0
+        if days == 0 { return String(localized: "leave.today") }
+        if days == 1 { return String(localized: "leave.tomorrow") }
+        return String(format: String(localized: "hr.in-days %lld"), Int64(days))
+    }
+
+    /// Friday or Monday: a long weekend. Thursday or Tuesday: one day off makes four.
+    static func longWeekend(_ d: Date) -> String? {
+        switch Calendar.current.component(.weekday, from: d) {
+        case 6, 2: return String(localized: "hr.long-weekend")
+        case 5: return String(localized: "hr.bridge-friday")
+        case 3: return String(localized: "hr.bridge-monday")
+        default: return nil
         }
     }
 
