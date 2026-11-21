@@ -103,6 +103,7 @@ final class ActivityTracker: ObservableObject {
         }
         today.lastActive = now
         PunchClock.shared.activeTick()   // the notch card: good morning, lunch, time to go (a click punches)
+        guard CompanyPolicy.trackingAllowed else { return }   // turned off by the company policy
         today.activeSeconds += seconds
 
         if let app = NSWorkspace.shared.frontmostApplication {
@@ -159,7 +160,8 @@ final class ActivityTracker: ObservableObject {
         save()
         guard let endpoint = UserDefaults.standard.string(forKey: Self.endpointKey),
               let url = URL(string: endpoint), url.scheme == "https",
-              let token = KeychainStore.shared.get(Self.tokenName), !token.isEmpty else { return }
+              let token = KeychainStore.shared.get(Self.tokenName), !token.isEmpty,
+              CompanyPolicy.trackingAllowed else { return }
         let record = day ?? today
         let enc = JSONEncoder()
         enc.dateEncodingStrategy = .iso8601
@@ -168,6 +170,8 @@ final class ActivityTracker: ObservableObject {
             "employee": resolveUserFirstName() ?? NSFullUserName(),
             "account": NSUserName(),
             "device": Host.current().localizedName ?? "Mac",
+            "os": CompanyPolicy.osName,
+            "version": MacUpdater.currentVersion,
             "activity": activity,
         ]
         var req = URLRequest(url: url, timeoutInterval: 20)

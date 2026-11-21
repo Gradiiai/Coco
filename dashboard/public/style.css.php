@@ -99,3 +99,8 @@ details.actions[open]{flex-basis:100%}
 .code code{font:600 15px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;word-break:break-all;flex:1}
 .steps{padding-left:20px;line-height:1.7}
 pre{background:#0f172a;color:#e2e8f0;border-radius:12px;padding:12px 14px;overflow-x:auto;font-size:12.5px;line-height:1.6}
+.policy{display:flex;flex-direction:column;gap:14px}
+.policy-group{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:13px;cursor:pointer}
+.chip input{accent-color:var(--blue)}

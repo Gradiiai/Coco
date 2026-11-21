@@ -49,24 +49,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         db()->prepare('INSERT INTO employees (name, role, email, hr_code, token_sha256, created_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP())')
             ->execute([$clip('name', 120), $clip('role', 120), $clip('email', 190), $clip('hr_code', 60), hash('sha256', $token)]);
         $_SESSION['newcode'] = ['name' => $clip('name', 120), 'token' => $token];
+        audit('employee.add', $clip('name', 120));
     } elseif ($action === 'newcode' && $id) {
         $token = bin2hex(random_bytes(20));
         db()->prepare('UPDATE employees SET token_sha256 = ?, active = 1 WHERE id = ?')->execute([hash('sha256', $token), $id]);
         $n = db()->prepare('SELECT name FROM employees WHERE id = ?'); $n->execute([$id]);
         $_SESSION['newcode'] = ['name' => (string)$n->fetchColumn(), 'token' => $token];
+        audit('employee.newcode', '#' . $id);
     } elseif ($action === 'remove' && $id) {
         db()->prepare('UPDATE employees SET active = 0 WHERE id = ?')->execute([$id]);
+        audit('employee.remove', '#' . $id);
     } elseif ($action === 'delete' && $id) {
         // Only someone already removed; their days go too.
         $ok = db()->prepare('DELETE FROM employees WHERE id = ? AND active = 0');
         $ok->execute([$id]);
         if ($ok->rowCount()) db()->prepare('DELETE FROM activity WHERE account = ?')->execute(['emp-' . $id]);
         if ($ok->rowCount()) db()->prepare('DELETE FROM punches WHERE employee_id = ?')->execute([$id]);
+        if ($ok->rowCount()) db()->prepare('DELETE FROM devices WHERE employee_id = ?')->execute([$id]);
+        if ($ok->rowCount()) audit('employee.delete', '#' . $id);
     } elseif ($action === 'restore' && $id) {
         db()->prepare('UPDATE employees SET active = 1 WHERE id = ?')->execute([$id]);
+        audit('employee.restore', '#' . $id);
     } elseif ($action === 'edit' && $id && $clip('name', 120) !== '') {
         db()->prepare('UPDATE employees SET name = ?, role = ?, email = ?, hr_code = ? WHERE id = ?')
             ->execute([$clip('name', 120), $clip('role', 120), $clip('email', 190), $clip('hr_code', 60), $id]);
+        audit('employee.edit', '#' . $id);
     } elseif ($action === 'hrlink') {
         // The uKnowva key is write-only: kept on this server, never shown again.
         if ($clip('uknowva_key', 500) !== '') set_setting('uknowva_key', $clip('uknowva_key', 500));
@@ -78,6 +85,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $r = (int)$clip('office_radius', 6);
         if ($r >= 50 && $r <= 5000) set_setting('office_radius', (string)$r);
+        audit('hrlink.save', $clip('uknowva_key', 500) !== '' ? 'key replaced' : 'office settings');
+    } elseif ($action === 'policy') {
+        // Company policy: what every laptop's Coco applies the next time it checks (within an hour).
+        $known = array_keys(POLICY_PILLS);
+        $pills = array_values(array_intersect((array)($_POST['pills'] ?? []), $known));
+        set_setting('policy_pills', implode(',', $pills));
+        foreach (['voice', 'tracking', 'punch_reminders'] as $k) set_setting('policy_' . $k, empty($_POST[$k]) ? '0' : '1');
+        $min = $clip('min_version', 20);
+        if ($min === '' || preg_match('/^\d+(\.\d+){0,3}$/', $min)) set_setting('policy_min_version', $min);
+        $note = $clip('announcement', 280);
+        if ($note !== setting('policy_announcement')) {
+            set_setting('policy_announcement', $note);
+            set_setting('policy_announcement_id', (string)time());
+        }
+        audit('policy.save', 'pills: ' . implode(',', $pills) . ($note !== '' ? '; announcement' : ''));
     }
     header('Location: ?page=employees'); exit;
 }

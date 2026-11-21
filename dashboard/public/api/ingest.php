@@ -49,4 +49,5 @@ $stmt->execute([
     max(0, (int)($a['activeSeconds'] ?? 0)), max(0, (int)($a['idleSeconds'] ?? 0)), max(0, (int)($a['meetingSeconds'] ?? 0)),
     $map($a['apps'] ?? []), $map($a['domains'] ?? []),
 ]);
+if ($emp) seen_device((int)$emp['id'], $in);
 echo json_encode(['ok' => true]);

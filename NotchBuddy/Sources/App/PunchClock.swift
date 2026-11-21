@@ -207,7 +207,7 @@ final class PunchClock: NSObject, ObservableObject {
     /// Called by work tracking every active sample (about every 15 s while the employee uses the
     /// Mac, never while idle or away): opens the card when it is time to punch in, eat or go home.
     func activeTick() {
-        guard Self.isAvailable else { return }
+        guard Self.isAvailable, CompanyPolicy.punchRemindersAllowed else { return }
         loadToday()
         let now = Date()
         let cal = Calendar.current
@@ -368,7 +368,9 @@ extension PunchClock: UNUserNotificationCenterDelegate {
                                             didReceive response: UNNotificationResponse) async {
         let action = response.actionIdentifier
         let category = response.notification.request.content.categoryIdentifier
-        guard action == PunchClock.actionPunch || action == UNNotificationDefaultActionIdentifier else { return }
+        // Only the punch reminders punch (an announcement or an update notice never does).
+        guard category == PunchClock.categoryIn || category == PunchClock.categoryOut,
+              action == PunchClock.actionPunch || action == UNNotificationDefaultActionIdentifier else { return }
         let punchIn = category == PunchClock.categoryIn
         await MainActor.run {
             Task { @MainActor in

@@ -74,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Work tracking (off unless the company setup turned it on)
         ActivityTracker.shared.startIfEnabled()
         PunchClock.shared.startIfAvailable()
+        CompanyPolicy.shared.startIfEnabled()
         #endif
     }
 

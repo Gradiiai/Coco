@@ -101,3 +101,67 @@ SARVAM_KEY=&lt;company Sarvam key&gt; \
   </form>
   <p class="note">Location is read once, at the moment of each punch, and shown here as Office or Remote. No tracking in between.</p>
 </section>
+
+<?php
+$pol = policy();
+$devices = db()->query('SELECT d.*, e.name FROM devices d JOIN employees e ON e.id = d.employee_id ORDER BY d.last_seen DESC LIMIT 200')->fetchAll();
+$latest = '';
+foreach ($devices as $d) if ($d['app_version'] !== '' && version_compare($d['app_version'], $latest ?: '0', '>')) $latest = $d['app_version'];
+$changes = db()->query('SELECT * FROM audit ORDER BY id DESC LIMIT 15')->fetchAll();
+?>
+<section class="card" id="policy">
+  <div class="head"><h2>Company policy</h2><span class="status on">Applies within the hour</span></div>
+  <p class="note" style="margin:0 0 12px">Every laptop reads this when Coco starts and every hour after. Employees can still change their own settings until the next check.</p>
+  <form method="post" class="policy">
+    <input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="action" value="policy">
+    <div class="policy-group"><b>Pills in the notch</b>
+      <div class="chips">
+      <?php foreach (POLICY_PILLS as $pid => $label): ?>
+        <label class="chip"><input type="checkbox" name="pills[]" value="<?= h($pid) ?>" <?= in_array($pid, $pol['pills'], true) ? 'checked' : '' ?>> <?= h($label) ?></label>
+      <?php endforeach; ?>
+      </div>
+    </div>
+    <div class="policy-group"><b>Features</b>
+      <div class="chips">
+        <label class="chip"><input type="checkbox" name="voice" value="1" <?= $pol['voice'] ? 'checked' : '' ?>> Mochi speaks (voice replies and greetings)</label>
+        <label class="chip"><input type="checkbox" name="tracking" value="1" <?= $pol['tracking'] ? 'checked' : '' ?>> Work tracking</label>
+        <label class="chip"><input type="checkbox" name="punch_reminders" value="1" <?= $pol['punch_reminders'] ? 'checked' : '' ?>> Punch reminders (morning, lunch, evening)</label>
+      </div>
+    </div>
+    <div class="addform">
+      <label>Minimum Coco version<input name="min_version" maxlength="20" value="<?= h($pol['min_version']) ?>" placeholder="0.6.1"></label>
+      <label style="flex:3">Announcement in every notch<input name="announcement" maxlength="280" value="<?= h($pol['announcement']['text'] ?? '') ?>" placeholder="Office closed on Monday for Guru Nanak Jayanti"></label>
+      <button class="primary">Save policy</button>
+    </div>
+  </form>
+  <p class="note">An announcement shows once on each laptop; change the text to send a new one, or empty it to stop. Laptops below the minimum version are told to update.</p>
+</section>
+
+<section class="card" id="devices">
+  <div class="head"><h2>Devices</h2><span class="muted small"><?= count($devices) ?> laptop<?= count($devices) === 1 ? '' : 's' ?><?= $latest ? ' · newest Coco ' . h($latest) : '' ?></span></div>
+  <?php if (!$devices): ?><p class="empty">Laptops appear here after Coco's first check-in.</p><?php else: ?>
+  <div class="list">
+  <?php foreach ($devices as $d):
+      $old = version_older($d['app_version'], $pol['min_version'] ?: $latest);
+      $mins = (time() - strtotime($d['last_seen'] . ' UTC')) / 60; ?>
+    <div class="emp">
+      <div class="info"><b><?= h($d['name']) ?></b><span class="muted small"><?= h($d['device']) ?> · <?= h($d['os'] ?: 'unknown OS') ?></span></div>
+      <span class="status <?= $old ? 'off' : 'on' ?>">Coco <?= h($d['app_version'] ?: '?') ?><?= $old ? ' · update needed' : '' ?></span>
+      <span class="muted small"><?= $mins < 90 ? 'online' : 'seen ' . h(date('d M H:i', strtotime($d['last_seen'] . ' UTC'))) ?></span>
+    </div>
+  <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+</section>
+
+<section class="card" id="audit">
+  <div class="head"><h2>Recent changes</h2><span class="muted small">Kept for the record</span></div>
+  <?php if (!$changes): ?><p class="empty">Changes made on this dashboard show here.</p><?php else: ?>
+  <div class="list">
+  <?php foreach ($changes as $c): ?>
+    <div class="emp"><div class="info"><b><?= h($c['action']) ?></b><span class="muted small"><?= h($c['detail']) ?></span></div>
+      <span class="muted small"><?= h(date('d M H:i', strtotime($c['at'] . ' UTC'))) ?> UTC</span></div>
+  <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+</section>
