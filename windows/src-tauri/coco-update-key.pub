@@ -1,3 +1,4 @@
 # Coco's update signing key (Ed25519, public half, Base64). Written by
 # `node windows/scripts/coco-update.mjs init`; the private half stays in the
 # publisher's Mac Keychain. Without a key line below, Coco's updater is off.
+rQqzQU4x8xXB2+oeneOa08NBYi4Kzkul9vOfwMgzA1o=
