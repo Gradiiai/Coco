@@ -40,6 +40,8 @@ test("the catalog holds the Mac's pills with the Claude Code label for Windows a
     ["integration_n8n", "n8n", "#F29B38", "service", "Integration"],
     ["integration_vercel", "Vercel", "#7C5CFF", "service", "Integration"],
     ["integration_github", "GitHub", "#F4505E", "service", "Integration"],
+    // Coco (Gradii): as in the Mac's PillCatalog, just before Notion.
+    ["integration_gradiihr", "Gradii HR", "#6366F1", "service", "Integration"],
     ["integration_notion", "Notion", "#8C8C8C", "service", "Integration"],
     ["integration_calcom", "Cal.com", "#C9956A", "service", "Integration"],
     ["integration_stripe", "Stripe", "#0570DE", "service", "Integration"],
@@ -260,7 +262,7 @@ test("an old settings file gets Claude Code as its main pill and keeps its integ
   State.settings = { ...DEFAULT_SETTINGS, mainPill: undefined };
   State.loadIntegrationTasks();
   assert.deepEqual(ids(), [
-    "integration_claude", "integration_resend", "integration_n8n", "integration_vercel", "integration_github",
+    "integration_claude", "integration_resend", "integration_n8n", "integration_vercel", "integration_github", "integration_gradiihr",
   ]);
   assert.equal(State.settings.mainPill, "integration_claude");
   assert.equal(State.tasks[0].name, "Claude Code");

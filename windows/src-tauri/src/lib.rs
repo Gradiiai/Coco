@@ -14,6 +14,7 @@ mod desktop;
 mod files;
 mod flow;
 mod github;
+mod gradii;
 mod herdr;
 mod hooks;
 mod i18n;
@@ -153,6 +154,53 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
     let _ = app.emit("settings-changed", settings);
 }
 
+/// Coco (Gradii): the company policy's pills replace the active ones, as on the Mac
+/// (CompanyPolicy.apply). Nothing changes when the set is the same.
+pub(crate) fn apply_company_pills(app: &AppHandle, pills: Vec<String>) {
+    let Some(shared) = app.try_state::<Shared>() else { return };
+    let settings = {
+        let mut current = shared.settings.lock().unwrap();
+        let mut a = current.active_integrations.clone();
+        let mut b = pills.clone();
+        a.sort();
+        a.dedup();
+        b.sort();
+        b.dedup();
+        if a == b {
+            return;
+        }
+        current.active_integrations = pills;
+        current.clone()
+    };
+    if let Err(err) = settings::save(&settings) {
+        log::line(format!("could not save settings: {err}"));
+    }
+    integrations::settings_saved(app, &settings.active_integrations);
+    spotify::sync(app, &settings.active_integrations);
+    whatsapp::sync(&settings.active_integrations);
+    let _ = app.emit("settings-changed", settings);
+}
+
+/// Coco (Gradii): a laptop linked to the company starts Coco at login (the
+/// punch reminders need it running). The switch in Settings → General stays the
+/// employee's to turn off.
+pub(crate) fn enable_company_autostart(app: &AppHandle) {
+    let Some(shared) = app.try_state::<Shared>() else { return };
+    let settings = {
+        let mut current = shared.settings.lock().unwrap();
+        if current.autostart {
+            return;
+        }
+        current.autostart = true;
+        current.clone()
+    };
+    if let Err(err) = settings::save(&settings) {
+        log::line(format!("could not save settings: {err}"));
+    }
+    let _ = app.autolaunch().enable();
+    let _ = app.emit("settings-changed", settings);
+}
+
 /// The island reports the system's languages at launch, for "System" in
 /// Settings → Language (WebView2 and WebKitGTK know them best).
 #[tauri::command]
@@ -167,7 +215,7 @@ fn set_system_languages(app: AppHandle, languages: Vec<String>) {
 fn language_changed(app: &AppHandle) {
     tray::retitle(app);
     if let Some(window) = app.get_webview_window(HUB_LABEL) {
-        let _ = window.set_title("Coucou");
+        let _ = window.set_title("Coco");
     }
 }
 
@@ -772,7 +820,7 @@ fn create_settings_window(app: &AppHandle) {
     let url = settings_page_url(app);
     match WebviewWindowBuilder::new(app, HUB_LABEL, url)
         .additional_browser_args(BROWSER_ARGS)
-        .title("Coucou")
+        .title("Coco")
         .inner_size(1100.0, 720.0)
         .min_inner_size(820.0, 560.0)
         .resizable(true)
@@ -1089,6 +1137,17 @@ pub fn run() {
             update::update_dismiss,
             update::update_install,
             update::update_open_page,
+            gradii::gradii_state,
+            gradii::gradii_hr_sign_in,
+            gradii::gradii_hr_sign_out,
+            gradii::gradii_hr_refresh,
+            gradii::gradii_hr_apply,
+            gradii::gradii_hr_cancel,
+            gradii::gradii_company_link,
+            gradii::gradii_company_unlink,
+            gradii::gradii_punch,
+            gradii::gradii_prompt_later,
+            gradii::gradii_dismiss_announcement,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -1131,6 +1190,8 @@ pub fn run() {
             phone_link::start_if_enabled(&handle);
             integrations::start(handle.clone());
             mail::start(handle.clone());
+            // Coco (Gradii): HR leaves, punch, work tracking, company policy (gradii/).
+            gradii::start(handle.clone());
             spotify::sync(&handle, &loaded.active_integrations);
             // WhatsApp (experimental): nothing runs unless it is turned on and its pill is active.
             whatsapp::start(&handle, &loaded.active_integrations);

@@ -1,5 +1,13 @@
 # Changelog
 
+## Coco for Windows 0.6.1 (Gradii) — November 23, 2026
+
+- **Gradii HR pill on Windows** — the island's Gradii HR card shows today's punch (time, Office or Remote, hours worked) with Punch in / Punch out, and your leave balances with Apply. Sign in once with your hr.gradii.ai username and password in Settings → Integrations → Gradii; it stays in Windows Credential Manager and Coco signs in again by itself when the website's session ends
+- **Leaves from the island** — balances, My requests (Cancel a pending one, with a confirm click) and the holiday calendar with long weekends, plus the Apply form (type, today or tomorrow or dates, full day, half day or several days, the reason) that goes to your manager like the website's. Also in the tray: Leaves…
+- **Punch in and out** — link the PC once with the setup code from coco.gradii.ai (Settings → Integrations → Gradii → Company); the punch goes to the dashboard, which passes it on to Gradii HR. Mochi opens the punch card by himself in the morning, at lunch and at the end of the day (a click always does the punch; Later brings it back in 30 minutes). Also in the tray: Punch in / out…. No location on Windows: the dashboard records "Location off"
+- **Work tracking and company policy** — on a linked PC, with the employee's consent: active time, time per app and meeting time (Zoom, Teams, Webex in front), sent every 15 minutes; never screenshots, keystrokes, window titles or websites. The company policy (pills, tracking, reminders, minimum version, announcements) is read at launch and every hour, and the dashboard's Devices list shows the PC and its Coco version. A linked PC starts Coco at sign-in
+- **Coco never replaces itself** with the original Coucou: self-update is off on Windows too, and Coco keeps its own install folder and Credential Manager items (`ai.gradii.coco`), apart from an official Coucou
+
 ## Coco 0.6.1 (Gradii) — November 20, 2026
 
 - **Punch in and out of Gradii HR** — Settings → General → Work tracking, "Hey Coco, punch in" / "punch out", or the morning and evening reminders (a click always does the punch). The punch goes to coco.gradii.ai with the employee's own code, which passes it on to uKnowva (hr.gradii.ai) with an HR key kept on the server. Location is read once, at the moment of the punch, and shown as Office or Remote

@@ -14,8 +14,11 @@ use crate::island::WINDOW_LABEL;
 
 /// The menu's items, id and English label, in order. The labels are shown in
 /// the interface language (i18n.rs) and follow it when it changes.
-const ITEMS: [(&str, &str); 6] = [
-    ("open", n_("Open Coucou")),
+const ITEMS: [(&str, &str); 8] = [
+    ("open", n_("Open Coco")),
+    // Coco (Gradii): the punch card and the leaves, as in the Mac's menu bar.
+    ("punch", n_("Punch in / out…")),
+    ("leaves", n_("Leaves…")),
     ("recap", n_("Weekly recap")),
     ("wardrobe", n_("Wardrobe…")),
     ("settings", n_("Settings…")),
@@ -34,7 +37,7 @@ struct UpdateItem {
 }
 
 fn update_label(version: &str) -> String {
-    tf("Update Coucou to {version}…", &[("version", version)])
+    tf("Update Coco to {version}…", &[("version", version)])
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
@@ -42,18 +45,19 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     for (id, label) in ITEMS {
         items.push((label, MenuItem::with_id(app, id, t(label), true, None::<&str>)?));
     }
-    let [open, recap, wardrobe, settings, pause, quit] = [0, 1, 2, 3, 4, 5].map(|i| &items[i].1);
+    let [open, punch, leaves, recap, wardrobe, settings, pause, quit] = [0, 1, 2, 3, 4, 5, 6, 7].map(|i| &items[i].1);
+    let sep0 = PredefinedMenuItem::separator(app)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
 
-    let menu = Menu::with_items(app, &[open, recap, &sep1, wardrobe, settings, pause, &sep2, quit])?;
+    let menu = Menu::with_items(app, &[open, &sep0, punch, leaves, &sep1, recap, wardrobe, settings, pause, &sep2, quit])?;
     app.manage(Items(items));
     // Its click goes to the island like the others (id "update"): it opens the update card.
     let update = MenuItem::with_id(app, "update", "", true, None::<&str>)?;
     app.manage(UpdateItem { menu: menu.clone(), item: update, version: Mutex::new(None) });
 
     let mut builder = TrayIconBuilder::with_id("coucou")
-        .tooltip("Coucou")
+        .tooltip("Coco")
         .menu(&menu)
         .on_menu_event(|app: &AppHandle, event| match event.id.as_ref() {
             "quit" => app.exit(0),

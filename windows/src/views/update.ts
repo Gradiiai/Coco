@@ -48,7 +48,7 @@ export function buildUpdate(): ViewHost {
 
       if (Updates.asking) {
         title.textContent = t("Get new versions from the island?");
-        line.textContent = t("Mochi checks Coucou's releases on GitHub a few times a day and tells you when one is out. Nothing about you is sent.");
+        line.textContent = t("Mochi checks coco.gradii.ai for new versions of Coco a few times a day and tells you when one is out. Nothing about you is sent.");
         buttons("ask", () => [
           btn(t("Yes, tell me"), "primary", () => Updates.answer(true)),
           btn(t("No thanks"), "secondary", () => Updates.answer(false)),
@@ -61,26 +61,26 @@ export function buildUpdate(): ViewHost {
         title.textContent = t("The update didn't go through");
         line.textContent = phase.message;
         buttons("error", () => [
-          btn(t("Get it on GitHub"), "primary", () => Updates.openPage()),
+          btn(t("Get it from Gradii"), "primary", () => Updates.openPage()),
           btn(t("OK"), "secondary", () => Updates.dismiss()),
         ]);
         return;
       }
 
       if (!r) {
-        title.textContent = t("Coucou is up to date");
+        title.textContent = t("Coco is up to date");
         line.textContent = youHave;
         buttons("none", () => [btn(t("OK"), "secondary", () => Updates.dismiss())]);
         return;
       }
 
-      title.textContent = t("Coucou {version} is out", { version: r.version });
+      title.textContent = t("Coco {version} is out", { version: r.version });
       title.title = title.textContent;
       switch (phase.kind) {
         case "downloading": {
           bar.style.display = "";
           fill.style.width = `${percent(phase.fraction)}%`;
-          line.textContent = t("Downloading from GitHub… {percent} %", { percent: percent(phase.fraction) });
+          line.textContent = t("Downloading… {percent} %", { percent: percent(phase.fraction) });
           buttons("busy", () => []);
           return;
         }
@@ -89,7 +89,7 @@ export function buildUpdate(): ViewHost {
           buttons("busy", () => []);
           return;
         case "installing":
-          line.textContent = t("Installing… Coucou closes and comes back by itself.");
+          line.textContent = t("Installing… Coco closes and comes back by itself.");
           buttons("busy", () => []);
           return;
         case "idle":
@@ -102,7 +102,7 @@ export function buildUpdate(): ViewHost {
               btn(t("Later"), "secondary", () => Updates.later()),
             ]
             : [
-              btn(t("Get it on GitHub"), "primary", () => Updates.openPage()),
+              btn(t("Get it from Gradii"), "primary", () => Updates.openPage()),
               btn(t("Later"), "secondary", () => Updates.later()),
             ]);
           return;

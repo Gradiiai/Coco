@@ -153,6 +153,8 @@ impl Default for Settings {
             alerts_from_all_pills: false,
             absence_interval: 180.0,
             active_integrations: vec![
+                // Coco (Gradii): punch and leaves first; the company policy sets the rest.
+                "integration_gradiihr".into(),
                 "integration_resend".into(),
                 "integration_n8n".into(),
                 "integration_vercel".into(),

@@ -64,12 +64,9 @@ if ($key !== '' && $emp['hr_code'] !== '' && preg_match('#^https://#', $base)) {
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
     $res = is_string($body) ? json_decode($body, true) : null;
-    if ($code === 200 && is_array($res) && !empty($res['status'])) {
-        $hr = 'sent';
-    } else {
-        $hr = 'failed';
-        $hrMsg = mb_substr(is_array($res) ? (string)($res['message'] ?? '') : ('HTTP ' . $code), 0, 250);
-    }
+    $hr = ($code === 200 && is_array($res) && !empty($res['status'])) ? 'sent' : 'failed';
+    // uKnowva's own reply, kept for every punch (accepted ones too): it says what it did with it.
+    $hrMsg = mb_substr(is_string($body) && $body !== '' ? 'HTTP ' . $code . ' ' . trim($body) : 'HTTP ' . $code . ' (no reply)', 0, 250);
 }
 db()->prepare('UPDATE punches SET hr_status = ?, hr_message = ? WHERE id = ?')->execute([$hr, $hrMsg, $punchId]);
 

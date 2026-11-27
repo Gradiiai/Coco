@@ -2,6 +2,116 @@
   "about": "What's new, shown once in the island after Coucou updates itself (src/whats-new/). Every Windows and Linux release adds its entry here, in the 14 languages: 1 to 4 items, a short title and one line each, an icon from scripts/test-whats-new.py. python3 scripts/test-whats-new.py checks it.",
   "releases": [
     {
+      "version": "0.6.1",
+      "items": [
+        {
+          "icon": "checklist",
+          "title": {
+            "en": "Gradii HR in the island",
+            "zh-Hans": "岛上的 Gradii HR",
+            "hi": "आइलैंड में Gradii HR",
+            "es": "Gradii HR en la isla",
+            "ar": "Gradii HR في الجزيرة",
+            "fr": "Gradii HR dans l'île",
+            "bn": "আইল্যান্ডে Gradii HR",
+            "pt-BR": "Gradii HR na ilha",
+            "ru": "Gradii HR на острове",
+            "id": "Gradii HR di pulau",
+            "de": "Gradii HR in der Insel",
+            "tr": "Adada Gradii HR",
+            "ko": "아일랜드의 Gradii HR",
+            "ja": "アイランドに Gradii HR"
+          },
+          "detail": {
+            "en": "Your leave balance, requests and holidays; apply or cancel a leave in a click.",
+            "zh-Hans": "查看假期余额、申请和节假日，一键申请或取消请假。",
+            "hi": "छुट्टी बैलेंस, अनुरोध और अवकाश देखें; एक क्लिक में छुट्टी लें या रद्द करें।",
+            "es": "Tu saldo de permisos, solicitudes y festivos; pide o cancela un permiso con un clic.",
+            "ar": "رصيد إجازاتك وطلباتك والعطل؛ اطلب إجازة أو ألغها بنقرة.",
+            "fr": "Ton solde de congés, tes demandes et les jours fériés ; pose ou annule un congé en un clic.",
+            "bn": "ছুটির ব্যালেন্স, অনুরোধ ও ছুটির দিন; এক ক্লিকে ছুটি নিন বা বাতিল করুন।",
+            "pt-BR": "Seu saldo de folgas, pedidos e feriados; peça ou cancele uma folga com um clique.",
+            "ru": "Остаток отпуска, заявки и праздники; оформите или отмените отпуск в один клик.",
+            "id": "Saldo cuti, pengajuan, dan hari libur; ajukan atau batalkan cuti dengan satu klik.",
+            "de": "Urlaubskonto, Anträge und Feiertage; Urlaub mit einem Klick beantragen oder stornieren.",
+            "tr": "İzin bakiyen, talepler ve tatiller; tek tıkla izin al veya iptal et.",
+            "ko": "휴가 잔여, 신청 내역, 공휴일을 보고 클릭 한 번으로 신청하거나 취소하세요.",
+            "ja": "休暇残日数、申請、祝日を表示。ワンクリックで申請・取り消し。"
+          }
+        },
+        {
+          "icon": "bell",
+          "title": {
+            "en": "Punch in and out",
+            "zh-Hans": "上下班打卡",
+            "hi": "पंच इन और आउट",
+            "es": "Fichar entrada y salida",
+            "ar": "تسجيل الحضور والانصراف",
+            "fr": "Pointe ton arrivée et ton départ",
+            "bn": "পাঞ্চ ইন ও আউট",
+            "pt-BR": "Registre entrada e saída",
+            "ru": "Отметка прихода и ухода",
+            "id": "Absen masuk dan pulang",
+            "de": "Ein- und ausstempeln",
+            "tr": "Giriş ve çıkış kaydı",
+            "ko": "출근·퇴근 기록",
+            "ja": "出退勤の打刻"
+          },
+          "detail": {
+            "en": "Mochi reminds you in the morning and evening; one click sends it to Gradii HR.",
+            "zh-Hans": "Mochi 早晚提醒你，一键发送到 Gradii HR。",
+            "hi": "Mochi सुबह और शाम याद दिलाता है; एक क्लिक में Gradii HR पर।",
+            "es": "Mochi te lo recuerda por la mañana y por la tarde; un clic lo envía a Gradii HR.",
+            "ar": "يذكّرك Mochi صباحًا ومساءً، ونقرة واحدة ترسله إلى Gradii HR.",
+            "fr": "Mochi te le rappelle le matin et le soir ; un clic l'envoie à Gradii HR.",
+            "bn": "Mochi সকালে ও সন্ধ্যায় মনে করায়; এক ক্লিকে Gradii HR-এ যায়।",
+            "pt-BR": "O Mochi lembra você de manhã e à noite; um clique envia ao Gradii HR.",
+            "ru": "Mochi напомнит утром и вечером; один клик — и отметка в Gradii HR.",
+            "id": "Mochi mengingatkan pagi dan sore; satu klik terkirim ke Gradii HR.",
+            "de": "Mochi erinnert dich morgens und abends; ein Klick schickt es an Gradii HR.",
+            "tr": "Mochi sabah ve akşam hatırlatır; tek tık Gradii HR'a gönderir.",
+            "ko": "Mochi가 아침저녁으로 알려 주고, 클릭 한 번이면 Gradii HR에 기록돼요.",
+            "ja": "Mochi が朝夕にお知らせ。ワンクリックで Gradii HR に送信。"
+          }
+        },
+        {
+          "icon": "shield",
+          "title": {
+            "en": "Linked to Gradii",
+            "zh-Hans": "已连接 Gradii",
+            "hi": "Gradii से जुड़ा",
+            "es": "Conectado a Gradii",
+            "ar": "مرتبط بـ Gradii",
+            "fr": "Relié à Gradii",
+            "bn": "Gradii-র সঙ্গে যুক্ত",
+            "pt-BR": "Conectado à Gradii",
+            "ru": "Связь с Gradii",
+            "id": "Terhubung ke Gradii",
+            "de": "Mit Gradii verbunden",
+            "tr": "Gradii'ye bağlı",
+            "ko": "Gradii와 연결",
+            "ja": "Gradii と連携"
+          },
+          "detail": {
+            "en": "Your setup code links this PC to the company dashboard; Coco never replaces itself.",
+            "zh-Hans": "设置码将此电脑连接到公司面板；Coco 不会自行替换。",
+            "hi": "सेटअप कोड इस पीसी को कंपनी डैशबोर्ड से जोड़ता है; Coco खुद को कभी नहीं बदलता।",
+            "es": "Tu código vincula este PC al panel de la empresa; Coco nunca se reemplaza solo.",
+            "ar": "رمز الإعداد يربط هذا الحاسوب بلوحة الشركة، ولا يستبدل Coco نفسه أبدًا.",
+            "fr": "Ton code relie ce PC au tableau de bord de l'entreprise ; Coco ne se remplace jamais tout seul.",
+            "bn": "সেটআপ কোড এই পিসিকে কোম্পানির ড্যাশবোর্ডে যুক্ত করে; Coco নিজে থেকে বদলায় না।",
+            "pt-BR": "Seu código liga este PC ao painel da empresa; o Coco nunca se substitui sozinho.",
+            "ru": "Код привязывает этот ПК к панели компании; Coco никогда не заменяет себя сам.",
+            "id": "Kode penyiapan menautkan PC ini ke dasbor perusahaan; Coco tak pernah mengganti dirinya.",
+            "de": "Dein Einrichtungscode verbindet diesen PC mit dem Firmen-Dashboard; Coco ersetzt sich nie selbst.",
+            "tr": "Kurulum kodun bu bilgisayarı şirket paneline bağlar; Coco kendini asla değiştirmez.",
+            "ko": "설정 코드로 이 PC를 회사 대시보드에 연결해요. Coco는 스스로 교체되지 않아요.",
+            "ja": "セットアップコードでこの PC を会社のダッシュボードに接続。Coco が勝手に置き換わることはありません。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.6.0",
       "items": [
         {

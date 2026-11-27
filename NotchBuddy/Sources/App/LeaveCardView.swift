@@ -21,7 +21,7 @@ extension GradiiHR {
 final class LeaveCardModel: ObservableObject {
     static let shared = LeaveCardModel()
     @Published var page: GradiiHR.Page = .balances
-    enum Tab: String, CaseIterable { case balance, requests, holidays }
+    enum Tab: String, CaseIterable { case punch, balance, requests, holidays }
     @Published var tab: Tab = .balance
     /// The request whose Cancel was clicked once (a second click on Confirm cancels it).
     @Published var confirmingCancel: String?
@@ -46,6 +46,9 @@ final class LeaveCardModel: ObservableObject {
 struct LeaveCardView: View {
     @ObservedObject private var hr = GradiiHR.shared
     @ObservedObject private var m = LeaveCardModel.shared
+    @ObservedObject private var clock = PunchClock.shared
+    /// What the last punch from the Punch tab said ("Punched in at 9:32 · Office").
+    @State private var punchLine: String?
 
     private static let text = Color(hex: "#F1F2F4")
     private static let gray = Color(hex: "#8E939C")
@@ -81,10 +84,12 @@ struct LeaveCardView: View {
 
     @ViewBuilder private var balancesPage: some View {
         HStack(spacing: 8) {
-            header(String(localized: "leave.title") + " 🌴")
-            if GradiiHR.hasAccount { tabs }
+            header(m.tab == .punch ? "Gradii HR ⏱" : String(localized: "leave.title") + " 🌴")
+            if GradiiHR.hasAccount || PunchClock.isAvailable { tabs }
         }
-        if !GradiiHR.hasAccount {
+        if m.tab == .punch {
+            punchTab
+        } else if !GradiiHR.hasAccount {
             line(String(localized: "leave.no-account"))
             Spacer(minLength: 0)
             HStack(spacing: 8) {
@@ -114,6 +119,7 @@ struct LeaveCardView: View {
                     }
                 case .requests: requestsList
                 case .holidays: holidaysList
+                case .punch: EmptyView()   // drawn by punchTab above
                 }
             }
             Spacer(minLength: 0)
@@ -129,6 +135,86 @@ struct LeaveCardView: View {
                 SecondaryButton(verbatim: String(localized: "leave.refresh")) { Task { await hr.refresh() } }
                 SecondaryButton("OK") { close() }
             }
+        }
+    }
+
+    // MARK: Punch (in and out whenever you need, each one a click)
+
+    @ViewBuilder private var punchTab: some View {
+        if !PunchClock.isAvailable {
+            line(String(localized: "punch.not-set"))
+            Spacer(minLength: 0)
+            HStack(spacing: 8) { SecondaryButton("OK") { close() } }
+        } else {
+            // Once a minute while it shows: the hours worked move on.
+            TimelineView(.periodic(from: .now, by: 60)) { tl in punchStatus(at: tl.date) }
+            Spacer(minLength: 0)
+            let s = clock.status
+            let isIn = s.punchedIn != nil && s.punchedOut == nil
+            HStack(spacing: 8) {
+                PrimaryButton(verbatim: clock.busy ? String(localized: "leave.sending")
+                              : String(localized: isIn ? "punch.out" : "punch.in")) { punch(in: !isIn) }
+                    .disabled(clock.busy)
+                SecondaryButton("OK") { close() }
+            }
+        }
+    }
+
+    private func punchStatus(at date: Date) -> some View {
+        let s = clock.status
+        let worked = s.punchedIn.map { (s.punchedOut ?? date).timeIntervalSince($0) }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(verbatim: worked.map { PunchClock.duration($0) } ?? String(localized: "punch.not-yet"))
+                    .font(.system(size: worked == nil ? 15 : 22, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundColor(Self.text)
+                    .lineLimit(1)
+                if let line = punchStateLine(s) {
+                    Text(verbatim: line)
+                        .font(.system(size: 11))
+                        .foregroundColor(Self.gray)
+                        .lineLimit(1)
+                }
+            }
+            if let worked {
+                // Today towards 9 hours.
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.white.opacity(0.08))
+                        Capsule()
+                            .fill(LinearGradient(colors: [Color(hex: "#60A5FA"), Color(hex: "#34D399")],
+                                                 startPoint: .leading, endPoint: .trailing))
+                            .frame(width: g.size.width * max(0.03, min(1, worked / (9 * 3600))))
+                    }
+                }
+                .frame(height: 6)
+                .frame(maxWidth: 420)
+            }
+            if let msg = punchLine ?? clock.lastError { line(msg) }
+        }
+    }
+
+    /// "Punched in at 9:32 · Office" or "Punched out at 18:05".
+    private func punchStateLine(_ s: PunchClock.Status) -> String? {
+        if let out = s.punchedOut {
+            return String(format: String(localized: "punch.out-at"), PunchClock.time(out))
+        }
+        if let t = s.punchedIn {
+            return String(format: String(localized: "punch.in-at"), PunchClock.time(t)) + (s.place.map { " · \($0)" } ?? "")
+        }
+        return nil
+    }
+
+    /// One click, one punch: in, or out, as many times as the day needs.
+    private func punch(in punchIn: Bool) {
+        punchLine = nil
+        Task {
+            let r = await clock.punch(in: punchIn)
+            punchLine = r.message
+            NotificationCenter.default.post(name: .triggerEmote,
+                                            object: r.ok ? (punchIn ? BotEmote.happy : BotEmote.proud) : BotEmote.annoyed)
+            SoundEngine.shared.play(r.ok ? (punchIn ? "approve" : "proud") : "error")
         }
     }
 
@@ -158,6 +244,7 @@ struct LeaveCardView: View {
 
     private func tabTitle(_ t: LeaveCardModel.Tab) -> String {
         switch t {
+        case .punch: return String(localized: "hr.tab.punch")
         case .balance: return String(localized: "hr.tab.balance")
         case .requests:
             let pending = hr.requests.filter(\.isPending).count

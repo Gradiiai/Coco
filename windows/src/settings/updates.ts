@@ -40,16 +40,16 @@ export function updateRows(toggle: Toggle, version: string): HTMLElement[] {
     if (r) {
       install.textContent = status.canInstall
         ? t("Install {version}", { version: r.version })
-        : t("Get {version} on GitHub", { version: r.version });
+        : t("Get {version} from Gradii", { version: r.version });
     }
     check.disabled = status.check === "checking" || isBusy(status.phase);
     feedback.textContent =
-      status.check === "upToDate" ? t("Coucou is up to date")
-        : status.check === "unreachable" ? t("Couldn't reach GitHub")
+      status.check === "upToDate" ? t("Coco is up to date")
+        : status.check === "unreachable" ? t("Couldn't reach coco.gradii.ai")
           : "";
     footer.textContent = status.platform === "linux"
-      ? t("Coucou looks at its own releases on GitHub a few times a day and tells you when one is out. Update it the way you installed it: AppImage, .deb, .rpm or your package manager.")
-      : t("Coucou looks at its own releases on GitHub a few times a day. An update is installed only after your click, once its SHA-256 matches the one GitHub publishes.");
+      ? t("Coco looks for new versions on coco.gradii.ai a few times a day and tells you when one is out.")
+      : t("Coco looks for new versions on coco.gradii.ai a few times a day. An update is installed only after your click, once Gradii's signature and its SHA-256 check out.");
     current.textContent = t("You have {version}", { version: status.current || version });
   }
 

@@ -804,9 +804,13 @@ dependencies = [
 
 [[package]]
 name = "coucou"
-version = "0.5.9"
+version = "0.6.1"
 dependencies = [
+ "aes 0.8.4",
  "arboard",
+ "base64 0.22.1",
+ "cbc 0.1.2",
+ "chrono",
  "cpal",
  "dbus",
  "futures-util",
@@ -818,6 +822,7 @@ dependencies = [
  "miniz_oxide 0.8.9",
  "qrcode",
  "rcgen",
+ "regex",
  "reqwest 0.12.28",
  "ring",
  "rustls",
@@ -841,7 +846,7 @@ dependencies = [
 
 [[package]]
 name = "coucou-hook"
-version = "0.5.9"
+version = "0.6.1"
 dependencies = [
  "libc",
  "serde_json",

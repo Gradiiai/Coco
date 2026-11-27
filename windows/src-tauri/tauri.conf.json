@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Coucou",
-  "version": "0.5.9",
-  "identifier": "fr.louisraille.coucou",
+  "productName": "Coco",
+  "version": "0.6.1",
+  "identifier": "ai.gradii.coco",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -18,7 +18,7 @@
     "windows": [
       {
         "label": "island",
-        "title": "Coucou",
+        "title": "Coco",
         "url": "index.html",
         "width": 240,
         "height": 6,
@@ -41,24 +41,34 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
-    "resources": { "../target/release/coucou-hook.exe": "coucou-hook.exe" },
-    "copyright": "© Louis Raille",
+    "resources": {
+      "../target/release/coucou-hook.exe": "coucou-hook.exe"
+    },
+    "copyright": "© Gradii (fork of Coucou by Louis Raille, MIT)",
     "category": "DeveloperTool",
-    "shortDescription": "Mochi lives at the top of your screen",
-    "longDescription": "Coucou puts Mochi at the top of your screen: it shows your Claude Code sessions and a few integrations, and lets you approve, answer, chat and drop files without leaving what you are doing.",
+    "shortDescription": "Coco: Gradii HR, punch and your AI agents, at the top of your screen",
+    "longDescription": "Coco is Gradii's build of Coucou: Mochi lives at the top of your screen with your Gradii HR leaves, punch in/out and your Claude Code sessions.",
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["English", "French"],
+        "languages": [
+          "English",
+          "French"
+        ],
         "installerHooks": "nsis/hooks.nsh"
       }
-    }
-  }
+    },
+    "publisher": "Gradii"
+  },
+  "mainBinaryName": "Coco"
 }

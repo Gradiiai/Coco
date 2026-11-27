@@ -126,6 +126,9 @@ export const PILL_CATALOG: readonly PillDefinition[] = [
     subtitle: N_("Integration"), source: "n8n", support: "yes", connect: key("gitlab-token") },
   { id: "integration_gitea", name: "Gitea", color: "#609926", category: "service",
     subtitle: N_("Integration"), source: "n8n", support: "yes", connect: key("gitea-token") },
+  // Coco (Gradii): punch and leaves of hr.gradii.ai, with the employee's own sign-in.
+  { id: "integration_gradiihr", name: "Gradii HR", color: "#6366F1", category: "service",
+    subtitle: N_("Integration"), source: "n8n", support: "yes", connect: { kind: "none" } },
   { id: "integration_notion", name: "Notion", color: "#8C8C8C", category: "service",
     subtitle: N_("Integration"), source: "n8n", support: "yes", connect: key("notion-api-key") },
   { id: "integration_calcom", name: "Cal.com", color: "#C9956A", category: "service",

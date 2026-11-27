@@ -22,6 +22,8 @@ import { Bridge } from "../core/bridge";
 import { buildRecap } from "./recap";
 import { buildWardrobe } from "./wardrobe";
 import { buildUpdate } from "./update";
+import { buildGradiiCard, buildLeaveView, buildPunchView, type GradiiHost } from "./gradii";
+import { GRADII_ID, GradiiBridge, GradiiHooks, pillLabel } from "../core/gradii";
 import { buildWhatsNew } from "./whatsnew";
 import { buildLaunch } from "./launch";
 import { buildSpotifyCard, buildSpotifyPill, type SpotifyPillHost } from "./spotify";
@@ -226,6 +228,8 @@ function buildOverview(actions: ViewActions): ViewHost {
   // WhatsApp's card too: its reply field keeps the draft and the keyboard while messages arrive.
   // Mail's card too (classic Outlook): the search field keeps its text and the keyboard.
   const mailCard = buildMailCard({ keyboard: (on) => actions.keyboard(on) });
+  // Coco (Gradii): today's punch and the leaves, with its own buttons.
+  const gradiiCard = buildGradiiCard(gradiiHost(actions));
   const whatsappCard = buildWhatsAppCard({
     openSettings: () => actions.openSettingsWindow(),
     keyboard: (on) => actions.keyboard(on),
@@ -240,7 +244,7 @@ function buildOverview(actions: ViewActions): ViewHost {
   let pillIds = "";
   let detailOpen = false;
   let lastFocus: string | null = null;
-  let mode: "ticker" | "card" | "plan" | "diff" | "spotify" | "whatsapp" | "mail" | null = null;
+  let mode: "ticker" | "card" | "plan" | "diff" | "spotify" | "whatsapp" | "mail" | "gradii" | null = null;
   let cardKey = "";
   /** The list row highlighted at the last sync, to scroll only when it moves. */
   let shownSelection: number | null = null;
@@ -397,6 +401,14 @@ function buildOverview(actions: ViewActions): ViewHost {
           cardKey = "";
         }
         spotifyCard.sync();
+      } else if (task && task.id === GRADII_ID) {
+        if (mode !== "gradii") {
+          clear(leftBody);
+          leftBody.append(gradiiCard.el);
+          mode = "gradii";
+          cardKey = "";
+        }
+        gradiiCard.sync();
       } else if (task && task.id === MAIL_ID) {
         if (mode !== "mail") {
           clear(leftBody);
@@ -439,7 +451,7 @@ function buildOverview(actions: ViewActions): ViewHost {
       shownSelection = State.cardSelection;
 
       const others = State.otherTasks.slice(0, 4);
-      const pillKey = others.map((t) => `${t.id}:${t.color}:${t.pillBadge ?? ""}`).join("|");
+      const pillKey = others.map((t) => `${t.id}:${t.color}:${t.pillBadge ?? ""}:${t.id === GRADII_ID ? pillLabel() : ""}`).join("|");
       if (pillKey !== pillIds) {
         pillIds = pillKey;
         clear(pills);
@@ -474,7 +486,9 @@ export function hasSessionTicker(task: AgentTask): boolean {
 }
 
 function buildPill(task: AgentTask, actions: ViewActions): HTMLElement {
-  const label = task.id === "integration_claude" ? pillDefinition(task.id)!.name : task.name;
+  // Coco (Gradii): the day at a glance, "In · 3h 20m" or "Punch in" (GradiiHRPillInfo.label).
+  const label = task.id === "integration_claude" ? pillDefinition(task.id)!.name
+    : task.id === GRADII_ID ? pillLabel() : task.name;
   const canvas = createMiniBot(task, 24);
   const pill = h(
     "div",
@@ -857,6 +871,18 @@ function buildPlaceholder(title: Msg, sub: string): ViewHost {
   return { el: h("div", { class: "view" }, card(null, body)), sync() {} };
 }
 
+/** What the Gradii cards may ask of the island. */
+function gradiiHost(actions: ViewActions): GradiiHost {
+  return {
+    setView: (v) => actions.setView(v),
+    collapse: () => actions.collapse(),
+    keyboard: (on) => actions.keyboard(on),
+    holdOpen: (on) => actions.holdOpen(on),
+    openSettings: () => void GradiiBridge.openSettings(),
+    emote: (name) => GradiiHooks.emote(name),
+  };
+}
+
 // ── Registry ──────────────────────────────────────────────────────────────────
 
 export function buildViews(
@@ -882,6 +908,8 @@ export function buildViews(
   map.set("update", buildUpdate());
   map.set("whatsNew", buildWhatsNew());
   map.set("launch", buildLaunch(actions));
+  map.set("leave", buildLeaveView(gradiiHost(actions)));
+  map.set("punch", buildPunchView(gradiiHost(actions)));
   // Not in the Windows v1: sending a file by email, window attach + web result.
   map.set("mail", buildPlaceholder(tl("Sending by email isn't in this version."), ""));
   map.set("searching", buildPlaceholder(tl("Claude is searching…"), ""));

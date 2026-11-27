@@ -6,7 +6,8 @@ use std::sync::{LazyLock, Mutex};
 
 use keyring::Entry;
 
-const SERVICE: &str = "fr.louisraille.coucou";
+// Coco (Gradii) keeps its own items, apart from an official Coucou on the same PC.
+const SERVICE: &str = "ai.gradii.coco";
 
 /// Every key Coucou may store. Anything outside this list is refused.
 pub const KNOWN_KEYS: &[&str] = &[
@@ -29,6 +30,12 @@ pub const KNOWN_KEYS: &[&str] = &[
     "calcom-api-key",
     // « OK Coucou »'s answers in an ElevenLabs voice.
     "elevenlabs-api-key",
+    // Coco (Gradii): the employee's hr.gradii.ai sign-in and session, and their
+    // coco.gradii.ai setup code (gradii/).
+    "gradii-hr-username",
+    "gradii-hr-password",
+    "gradii-hr-cookies",
+    "monitoring-token",
 ];
 
 fn entry(key: &str) -> Option<Entry> {
